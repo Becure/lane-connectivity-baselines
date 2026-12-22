@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>车道连接实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#142f38;font:clamp(16px,1.45vw,27px)/1.55 "Microsoft YaHei",sans-serif}main{width:min(92vw,1580px);margin:auto;padding:3vh 0}
+header,footer,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:1em}header{font-size:.85em;font-weight:600;border-bottom:1px solid #bcc5c1;padding-bottom:1em}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none;padding:.3em .65em;border-radius:5px}button:hover:not(.next):not([aria-pressed=true]){background:#e4e7e2}button[aria-pressed=true],.next{background:#123f49;color:white}
+h1{font-size:clamp(30px,3.5vw,64px);line-height:1.25;margin:.55em 0 .35em;letter-spacing:-.03em}
+p{margin:.45em 0}section{display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:center;min-height:56vh}
+#gallery{display:flex;gap:1vw}figure{flex:1;margin:0;min-width:0;background:white}svg{display:block;width:100%;height:43vh}
+figcaption{text-align:center;font-size:.8em;padding:.65em .15em;color:#365360;border-top:1px solid #eef1ee}
+strong{color:#00685f}h2{font-size:1.5em;margin:.3em 0}#info p{max-width:30em}#info button{font-size:.9em;border:1px solid #a8b9ba;margin:.5em .25em .5em 0}
+small,footer{color:#50666a;font-size:.8em}footer{border-top:1px solid #bcc5c1;padding-top:1em;margin-top:1.2em}input{width:95%;accent-color:#00776a}
+.bars{width:100%}.bar{background:#e1e6e1;margin:.35em 0 1.1em}.bar b{display:block;background:#456577;color:#fff;text-align:right;padding:.32em .6em}.bar:last-child b{background:#00685f}
+table{border-collapse:collapse;width:100%;margin:.6em 0}td,th{text-align:right;padding:.45em 0;border-bottom:1px solid #cad3cb}td:first-child,th:first-child{text-align:left}
+@media(max-width:850px){section{grid-template-columns:1fr}nav{gap:0}header{flex-wrap:wrap}svg{height:34vh}footer{flex-wrap:wrap}main{padding-top:1em}}
+</style>
+<main><header><span>TopoAware-Bench / Conn</span><nav id="tabs"></nav><button id="fs">全屏</button></header>
+<h1></h1><section><div id="gallery"></div><div id="info"></div></section>
+<footer><span>TopoAware-Bench / Conn　　原图局部，距离按原图像素计算</span><div><button id="prev">← 上一步</button> <button class="next" id="next">下一步 →</button></div></footer></main>
+<script>
+const summary=__STATS__, {edge,endpoint,center}=summary.stats, samples=__DATA__, $=s=>document.querySelector(s), titles=['两段车道靠得近，就一定相连吗？','量边缘，还是量端点？','端点法多答对了 '+(endpoint.right-edge.right)+' 张图','为什么还有 '+(endpoint.fn+endpoint.fp)+' 张图判错？'];
+let page=0,mode='edge';
+function figure(i,measure,caption){
+ const r=samples[i];let overlay='';
+ if(measure){
+ const [d,[[x1,y1],[x2,y2]]]=r[measure],radius=r.box[2]*.025;
+ overlay='<g stroke="#e54e19" stroke-width="'+radius*.48+'" fill="white"><line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>'+[[x1,y1],[x2,y2]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="'+radius+'"/>').join('')+'</g>';
+ }
+ return '<figure><svg viewBox="'+r.box.join(' ')+'"><image href="data:image/png;base64,'+r.png+'" width="775" height="1540"/>'+overlay+'</svg><figcaption>'+caption+'</figcaption></figure>'
+}
+const result=b=>b?'连接':'不连接';
+function measure(m){
+ mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+ $('#gallery').innerHTML=[0,1].map(i=>{let r=samples[i],d=r[m][0],t=m==='end'?r.t:r[m+'T'];
+ return figure(i,m,'距离 '+d.toFixed(2)+'　阈值 '+t.toFixed(2)+'<br>预测'+result(d<=t)+'　标注'+result(r.y))}).join('');
+ $('#explain').innerHTML=m==='center'?'分别取两种颜色所有像素的平均坐标。中心很近的两段也可能并排。':m==='edge'?'任意两点中取最近的一对。两侧靠得太近会误报，接头处有空隙又会漏判。':'沿色块主轴，取两端各 '+samples[0].q+'% 长度内的像素均值。两段各有两个端点，量四次，取最小值。';
+}
+function show(n){
+ page=(n+4)%4;$('h1').textContent=titles[page];
+ $('#tabs').innerHTML=['看图判断','距离实验','结果对照','失败案例'].map((s,i)=>'<button aria-pressed="'+(page===i)+'" onclick="show('+i+')">'+(i+1)+'　'+s+'</button>').join('');
+ $('#next').textContent=page===3?'回到开头 ↺':'下一步 →';
+ const g=$('#gallery'),v=$('#info');
+ if(page===0){
+ g.innerHTML=figure(0,null,'A　场景 10008')+figure(1,null,'B　场景 10004');
+ v.innerHTML='<h2>哪一对蓝绿车道段直接相连？</h2><p>图 A 的边缘相距 <strong>'+samples[0].edge[0]+' 像素</strong>，图 B 相距 <strong>'+samples[1].edge[0]+' 像素</strong>。</p><button onclick="guess(0)">选 A</button><button onclick="guess(1)">选 B</button><p id="answer" aria-live="polite">同一车道上首尾相邻的两段才算直接连接。</p>';
+ }else if(page===1){
+ v.innerHTML='<h2>距离不超过阈值，预测连接</h2><button data-m="center" onclick="measure(this.dataset.m)">色块中心</button><button data-m="edge" onclick="measure(this.dataset.m)">最近边缘</button><button data-m="end" onclick="measure(this.dataset.m)">最近端点</button><p id="explain"></p><p><strong>分类规则相同，只换距离特征。</strong></p><small>橙圈表示测量位置。两图来自不同测试折，阈值均由各自的训练集学习。验证集选择端部比例。</small>';measure('edge');
+ }else if(page===2){
+ g.innerHTML='<div class="bars"><h2>平衡准确率</h2>'+[['中心距离',center.ba],['边缘距离',edge.ba],['端点距离',endpoint.ba]].map(([s,b])=>s+'<div class="bar"><b style="width:'+b+'%">'+b.toFixed(2)+'%</b></div>').join('')+'</div>';
+ v.innerHTML='<p>'+summary.scenes+' 个场景，'+summary.n+' 张图。场景分成 5 折，每轮 3 折训练、1 折验证、1 折测试。</p><table><tr><th>方法</th><th>漏判</th><th>误报</th><th>答对</th></tr><tr><td>边缘</td><td>'+edge.fn+'</td><td>'+edge.fp+'</td><td>'+edge.right+'</td></tr><tr><td>端点</td><td>'+endpoint.fn+'</td><td>'+endpoint.fp+'</td><td>'+endpoint.right+'</td></tr></table><p><strong>少漏判 '+(edge.fn-endpoint.fn)+' 张，少误报 '+(edge.fp-endpoint.fp)+' 张。</strong></p><small>平衡准确率取连接和不连接两类召回率的平均值。每张图只计入一次测试。</small>';
+ }else{
+ g.innerHTML=figure(2,'end','漏判　场景 10068')+figure(3,'end','误报　场景 10056');
+ v.innerHTML='<h2>距离很近也可能判断错</h2><p>左图端点间距 '+samples[2].end[0].toFixed(2)+'，超过阈值 '+samples[2].t.toFixed(2)+'。右图仅 '+samples[3].end[0].toFixed(2)+'，低于阈值 '+samples[3].t.toFixed(2)+'。</p><p><strong>如果放宽左图阈值呢？</strong></p><input aria-label="模拟左图阈值" type="range" min="0" max="120" step=".01" value="'+samples[2].t.toFixed(2)+'" oninput="tryCut(this.value)"><p id="response"></p><small>滑块只演示单张图，不参与训练。结论限于已标色的俯视图。</small>';tryCut(samples[2].t);
+ }}
+function guess(i){$('#answer').innerHTML=(i?'答对了。':'再看两段的走向。')+'<strong>A 并排，B 前后相接。</strong> 两张图的标注分别为不连接和连接。'}
+function tryCut(t){$('#response').textContent='模拟阈值 '+Number(t).toFixed(2)+'　左图预测'+result(samples[2].end[0]<=t)+'，标注为连接。'}
+$('#prev').onclick=()=>show(page-1);$('#next').onclick=()=>show(page+1);
+$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.addEventListener('keydown',e=>{if(e.target.type==='range')return;if(e.key==='ArrowRight')show(page+1);if(e.key==='ArrowLeft')show(page-1)});show(0);
+</script></html>

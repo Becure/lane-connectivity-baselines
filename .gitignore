@@ -1,0 +1,17 @@
+/data/
+/results/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env*
+*.zip
+*.pdf
+*.docx
+*.pptx
+*.png
+*.jpg
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

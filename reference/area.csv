@@ -1,0 +1,5 @@
+group,method,q75,n,scenes,pos,fn,fp
+small,edge,44672.0,223,38,100,32,8
+small,endpoint,44672.0,223,38,100,8,8
+large,edge,44672.0,74,29,37,11,2
+large,endpoint,44672.0,74,29,37,12,0
