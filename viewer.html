@@ -33,7 +33,7 @@ function measure(m){
  mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
  $('#gallery').innerHTML=[0,1].map(i=>{let r=samples[i],d=r[m][0],t=m==='end'?r.t:r[m+'T'];
  return figure(i,m,'距离 '+d.toFixed(2)+'　阈值 '+t.toFixed(2)+'<br>预测'+result(d<=t)+'　标注'+result(r.y))}).join('');
- $('#explain').innerHTML=m==='center'?'分别取两种颜色所有像素的平均坐标。中心很近的两段也可能并排。':m==='edge'?'任意两点中取最近的一对。两侧靠得太近会误报，接头处有空隙又会漏判。':'沿色块主轴，取两端各 '+samples[0].q+'% 长度内的像素均值。两段各有两个端点，量四次，取最小值。';
+ $('#explain').innerHTML=m==='center'?'主实验按中心越近越可能连接来判。另让训练集选择方向后，五折都选了相反方向，平衡准确率升至 67.89%。':m==='edge'?'任意两点中取最近的一对。两侧靠得太近会误报，接头处有空隙又会漏判。':'沿色块主轴，取两端各 '+samples[0].q+'% 长度内的像素均值。两段各有两个端点，量四次，取最小值。';
 }
 function show(n){
  page=(n+4)%4;$('h1').textContent=titles[page];
@@ -47,10 +47,10 @@ function show(n){
  v.innerHTML='<h2>距离不超过阈值，预测连接</h2><button data-m="center" onclick="measure(this.dataset.m)">色块中心</button><button data-m="edge" onclick="measure(this.dataset.m)">最近边缘</button><button data-m="end" onclick="measure(this.dataset.m)">最近端点</button><p id="explain"></p><p><strong>分类规则相同，只换距离特征。</strong></p><small>橙圈表示测量位置。两图来自不同测试折，阈值均由各自的训练集学习。验证集选择端部比例。</small>';measure('edge');
  }else if(page===2){
  g.innerHTML='<div class="bars"><h2>平衡准确率</h2>'+[['中心距离',center.ba],['边缘距离',edge.ba],['端点距离',endpoint.ba]].map(([s,b])=>s+'<div class="bar"><b style="width:'+b+'%">'+b.toFixed(2)+'%</b></div>').join('')+'</div>';
- v.innerHTML='<p>'+summary.scenes+' 个场景，'+summary.n+' 张图。场景分成 5 折，每轮 3 折训练、1 折验证、1 折测试。</p><table><tr><th>方法</th><th>漏判</th><th>误报</th><th>答对</th></tr><tr><td>边缘</td><td>'+edge.fn+'</td><td>'+edge.fp+'</td><td>'+edge.right+'</td></tr><tr><td>端点</td><td>'+endpoint.fn+'</td><td>'+endpoint.fp+'</td><td>'+endpoint.right+'</td></tr></table><p><strong>少漏判 '+(edge.fn-endpoint.fn)+' 张，少误报 '+(edge.fp-endpoint.fp)+' 张。</strong></p><small>平衡准确率取连接和不连接两类召回率的平均值。每张图只计入一次测试。</small>';
+ v.innerHTML='<p>'+summary.scenes+' 个场景，'+summary.n+' 张图。场景分成 5 折，每轮 3 折训练、1 折验证、1 折测试。</p><table><tr><th>方法</th><th>漏判</th><th>误报</th><th>答对</th></tr><tr><td>边缘</td><td>'+edge.fn+'</td><td>'+edge.fp+'</td><td>'+edge.right+'</td></tr><tr><td>端点</td><td>'+endpoint.fn+'</td><td>'+endpoint.fp+'</td><td>'+endpoint.right+'</td></tr></table><p><strong>少漏判 '+(edge.fn-endpoint.fn)+' 张，少误报 '+(edge.fp-endpoint.fp)+' 张。</strong></p><small>五折平衡准确率均提高，幅度为 0.65 至 20.14 个百分点。</small>';
  }else{
  g.innerHTML=figure(2,'end','漏判　场景 10068')+figure(3,'end','误报　场景 10056');
- v.innerHTML='<h2>距离很近也可能判断错</h2><p>左图端点间距 '+samples[2].end[0].toFixed(2)+'，超过阈值 '+samples[2].t.toFixed(2)+'。右图仅 '+samples[3].end[0].toFixed(2)+'，低于阈值 '+samples[3].t.toFixed(2)+'。</p><p><strong>如果放宽左图阈值呢？</strong></p><input aria-label="模拟左图阈值" type="range" min="0" max="120" step=".01" value="'+samples[2].t.toFixed(2)+'" oninput="tryCut(this.value)"><p id="response"></p><small>滑块只演示单张图，不参与训练。结论限于已标色的俯视图。</small>';tryCut(samples[2].t);
+ v.innerHTML='<h2>距离很近也可能判断错</h2><p>左图端点间距 '+samples[2].end[0].toFixed(2)+'，超过阈值 '+samples[2].t.toFixed(2)+'。右图仅 '+samples[3].end[0].toFixed(2)+'，低于阈值 '+samples[3].t.toFixed(2)+'。</p><p><strong>如果放宽左图阈值呢？</strong></p><input aria-label="模拟左图阈值" type="range" min="0" max="120" step=".01" value="'+samples[2].t.toFixed(2)+'" oninput="tryCut(this.value)"><p id="response"></p><small>滑块不参与训练。74 张大色块图里，端点法多漏判 1 张、少误报 2 张。</small>';tryCut(samples[2].t);
  }}
 function guess(i){$('#answer').innerHTML=(i?'答对了。':'再看两段的走向。')+'<strong>A 并排，B 前后相接。</strong> 两张图的标注分别为不连接和连接。'}
 function tryCut(t){$('#response').textContent='模拟阈值 '+Number(t).toFixed(2)+'　左图预测'+result(samples[2].end[0]<=t)+'，标注为连接。'}

@@ -33,14 +33,23 @@ python -m pip install -r requirements.txt
 python run.py --download
 python analyze.py
 python check_results.py
+python direction.py
 python verify.py
 python demo.py
 ```
 
 - **下载数据**。首次运行下载约 153 MB 的[固定版本 ZIP](https://codeload.github.com/chenxin-sdu/TopoAware-Bench/zip/d44dc6ef2ea873cecfbdea6a592cfdc391356683)，仅提取 Conn 图像和标注。已有该归档时，将下载命令替换为 `python run.py --archive "path/to/TopoAware-Bench.zip"`。数据已解压到 `data/dataset/` 后可以直接运行 `python run.py`。
-- **独立检查**。`check_results.py` 使用 Python 标准库从本地特征表重新学习各折阈值，检查场景和帧号隔离、选参、预测与混淆矩阵。`verify.py` 比较本次生成的六张汇总表与 [reference/](reference/) 中的参考值。看到各项 `PASS` 即通过。请使用正常模式运行，保留断言检查。
+- **独立检查**。`check_results.py` 使用 Python 标准库从本地特征表重新学习各折阈值，检查场景和帧号隔离、选参、预测与混淆矩阵。`verify.py` 比较本次生成的八张汇总表与 [reference/](reference/) 中的参考值。看到各项 `PASS` 即通过。请使用正常模式运行，保留断言检查。
 - **交互演示**。双击生成的 `results/demo.html`，在“距离实验”中切换中心、边缘和端点，再到“失败案例”拖动阈值。网页使用四个本地案例，滑块只模拟单张图的预测。
-- **快速重算**。首次提取像素后，用 `python run.py --quick` 读取 `results/features.csv`，随后再次运行 `python analyze.py` 和两项检查。公开版在运行时生成逐图特征和标注，首次使用需先完成数据准备。
+- **快速重算**。首次提取像素后，用 `python run.py --quick` 读取 `results/features.csv`，随后再次运行 `python analyze.py`、`python direction.py`和两项检查。公开版在运行时生成逐图特征和标注，首次使用需先完成数据准备。
+
+## 补充对照及逐折解释
+
+主实验固定为距离不超过阈值判连接。额外运行 `python direction.py` 检查这一先验对各方法的影响。它读取 `results/features.csv`，训练时同时考虑两种判定方向，平局先选小于等于（le），再取较小阈值。大于（gt）与 le 互补，缺色始终判负。验证集仍只选端部比例，测试只计分。该事后分析不替换主结果。
+
+- 五轮中心法均选 gt，BA 从 49.70% 变为 67.89%。边缘和端点法均保留 le，逐图预测不变。参见 [方向汇总](reference/direction.csv) 和 [逐折规则](reference/direction_folds.csv)。本地逐图结果为 `results/direction_predictions.csv`。
+- 55 个场景含 79 个不同时间戳。297 张完整图中，负例和正例的中心距离中位数分别为 222.23 和 318.19 像素。脚本会打印这些数值。
+- 端点法相对边缘法在五折的 BA 分别提升 20.14、10.00、8.06、0.65、6.80 个百分点。全体 BA 由合并的混淆矩阵计算。缺色图两法都判对。对完整图按总标色面积事后分组，面积不超过 44,672 像素的 223 张净增 24 张正确判断，余下 74 张中漏判由 11 增到 12，误报由 2 减到 0，净增 1 张。分组不能证明因果。
 
 ## 方法和参数
 
@@ -54,10 +63,10 @@ python demo.py
 | 文件 | 内容 |
 |---|---|
 | [run.py](run.py)、[thresholds.csv](reference/thresholds.csv) | 像素测量、阈值学习、五折选参，论文表 1 |
-| [summary.csv](reference/summary.csv)、[by_fold.csv](reference/by_fold.csv) | 主结果、各折表现与固定比例对照，论文表 2、4 |
-| [analyze.py](analyze.py)、[comparison.csv](reference/comparison.csv) | 场景配对分析与区间，论文表 3 |
+| [summary.csv](reference/summary.csv)、[by_fold.csv](reference/by_fold.csv) | 主结果、各折表现与固定比例对照，主结果与端部比例表 |
+| [analyze.py](analyze.py)、[comparison.csv](reference/comparison.csv) | 场景配对分析与区间，配对变化表 |
 | [complete_only.csv](reference/complete_only.csv)、[area.csv](reference/area.csv) | 缺色敏感性分析和面积分组 |
-| [demo.py](demo.py)、[viewer.html](viewer.html) | 从本地预测和图像生成交互网页，案例对应论文图 1、2 |
+| [demo.py](demo.py)、[viewer.html](viewer.html) | 从本地预测和图像生成交互网页，案例对应论文图 1、3 |
 
 ## 数据来源与许可
 

@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-TABLES = ("summary", "by_fold", "thresholds", "area", "comparison", "complete_only")
+TABLES = ("summary", "by_fold", "thresholds", "area", "comparison", "complete_only", "direction", "direction_folds")
 
 
 def rows(folder, name):
