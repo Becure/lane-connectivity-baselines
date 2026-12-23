@@ -62,11 +62,12 @@ python demo.py
 
 | 文件 | 内容 |
 |---|---|
-| [run.py](run.py)、[thresholds.csv](reference/thresholds.csv) | 像素测量、阈值学习、五折选参，论文表 1 |
-| [summary.csv](reference/summary.csv)、[by_fold.csv](reference/by_fold.csv) | 主结果、各折表现与固定比例对照，主结果与端部比例表 |
-| [analyze.py](analyze.py)、[comparison.csv](reference/comparison.csv) | 场景配对分析与区间，配对变化表 |
-| [complete_only.csv](reference/complete_only.csv)、[area.csv](reference/area.csv) | 缺色敏感性分析和面积分组 |
-| [demo.py](demo.py)、[viewer.html](viewer.html) | 从本地预测和图像生成交互网页，案例对应论文图 1、3 |
+| [run.py](run.py)、[thresholds.csv](reference/thresholds.csv) | 像素测量、阈值学习、五折选参，论文表 2 |
+| [summary.csv](reference/summary.csv)、[by_fold.csv](reference/by_fold.csv) | 主结果、各折表现与固定比例对照，论文表 3、5、6 |
+| [analyze.py](analyze.py)、[comparison.csv](reference/comparison.csv) | 场景配对分析与区间，论文表 4 |
+| [complete_only.csv](reference/complete_only.csv)、[area.csv](reference/area.csv) | 缺色敏感性分析和面积分组，论文表 8 |
+| [direction.py](direction.py)、[direction.csv](reference/direction.csv) | 训练集选择阈值方向，论文表 7 |
+| [demo.py](demo.py)、[viewer.html](viewer.html) | 从本地预测和图像生成交互网页，案例对应图 1、3，图 2 使用图 1 左侧案例 |
 
 ## 数据来源与许可
 
